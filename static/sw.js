@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mega-virada-v1';
-const URLS_TO_CACHE = ['/'];
+const CACHE_NAME = 'mega-virada-v3';
+const URLS_TO_CACHE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -10,6 +10,6 @@ self.addEventListener('install', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    caches.match(event.request).then(response => response || fetch(event.request))
   );
 });

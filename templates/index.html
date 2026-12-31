@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mega da Virada!</title>
-    <link rel="manifest" href="/static/manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#006633">
     <style>
         :root {
@@ -34,7 +34,9 @@
         }
         header { text-align: center; margin-bottom: 24px; }
         h1 { color: var(--verde-mega); margin: 0; font-size: 1.8rem; }
-        .subtitulo { color: #666; font-size: 0.9rem; margin-top: 4px; }
+        h2 { color: #b8860b; font-size: 1.15rem; margin: 8px 0 4px 0; }
+        h3 { color: #444; font-size: 0.9rem; margin: 4px 0; font-weight: 500; }
+        .subtitulo { color: #666; font-size: 0.9rem; margin-top: 10px; font-weight: bold; }
         .campo { margin-bottom: 16px; }
         label { display: block; font-weight: 600; margin-bottom: 6px; color: #333; }
         input {
@@ -115,7 +117,7 @@
         <input type="number" id="qtd_dezenas" value="6" min="6" max="20">
     </div>
 
-    <button onclick="gerar()">Gerar Jogos da Sorte</button>
+    <button type="button" onclick="gerar()">Gerar Jogos da Sorte</button>
     <div id="mensagem-erro" class="erro"></div>
 
     <div id="resultados" class="resultados"></div>
@@ -126,49 +128,51 @@
 </footer>
 
 <script>
-    // Registro do Service Worker para funcionamento PWA
+    // Registro do Service Worker na raiz para o GitHub Pages
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/static/sw.js')
+        navigator.serviceWorker.register('./sw.js')
             .then(() => console.log('Service Worker registrado!'))
             .catch(err => console.error('Erro no Service Worker:', err));
     }
 
-    async function gerar() {
-        const qtdJogos = document.getElementById('qtd_jogos').value;
-        const qtdDezenas = document.getElementById('qtd_dezenas').value;
+    function gerar() {
+        const qtdJogos = parseInt(document.getElementById('qtd_jogos').value);
+        const qtdDezenas = parseInt(document.getElementById('qtd_dezenas').value);
         const erroDiv = document.getElementById('mensagem-erro');
         const resultadosDiv = document.getElementById('resultados');
 
         erroDiv.textContent = '';
         resultadosDiv.innerHTML = '';
 
-        try {
-            const resposta = await fetch('/gerar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ qtd_jogos: qtdJogos, qtd_dezenas: qtdDezenas })
-            });
+        if (isNaN(qtdDezenas) || qtdDezenas < 6 || qtdDezenas > 20) {
+            erroDiv.textContent = 'A quantidade de dezenas deve ser entre 6 (mínimo) e 20.';
+            return;
+        }
 
-            const dados = await resposta.json();
+        if (isNaN(qtdJogos) || qtdJogos < 1 || qtdJogos > 50) {
+            erroDiv.textContent = 'Escolha entre 1 e 50 jogos por vez.';
+            return;
+        }
 
-            if (!resposta.ok) {
-                erroDiv.textContent = dados.erro;
-                return;
+        for (let i = 0; i < qtdJogos; i++) {
+            const numeros = new Set();
+            while (numeros.size < qtdDezenas) {
+                numeros.add(Math.floor(Math.random() * 60) + 1);
             }
 
-            dados.jogos.forEach((jogo, index) => {
-                const card = document.createElement('div');
-                card.className = 'jogo-card';
+            const jogoOrdenado = Array.from(numeros)
+                .sort((a, b) => a - b)
+                .map(n => String(n).padStart(2, '0'));
 
-                const bolasHtml = jogo.map(num => `<span class="bola">${num}</span>`).join('');
-                card.innerHTML = `
-                    <div class="jogo-titulo">Jogo #${index + 1} (${jogo.length} dezenas)</div>
-                    <div class="dezenas">${bolasHtml}</div>
-                `;
-                resultadosDiv.appendChild(card);
-            });
-        } catch (e) {
-            erroDiv.textContent = 'Erro ao conectar com o servidor.';
+            const card = document.createElement('div');
+            card.className = 'jogo-card';
+
+            const bolasHtml = jogoOrdenado.map(num => `<span class="bola">${num}</span>`).join('');
+            card.innerHTML = `
+                <div class="jogo-titulo">Jogo #${i + 1} (${jogoOrdenado.length} dezenas)</div>
+                <div class="dezenas">${bolasHtml}</div>
+            `;
+            resultadosDiv.appendChild(card);
         }
     }
 </script>
