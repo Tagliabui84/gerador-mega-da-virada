@@ -1,0 +1,16 @@
+{
+  "name": "Mega da Virada! - Gerador",
+  "short_name": "Mega Virada",
+  "description": "Gerador de jogos da Mega da Virada by TGT Analise e Desenvolvimento de Sistemas",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#006633",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

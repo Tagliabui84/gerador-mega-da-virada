@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mega da Virada!</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#006633">
+    <style>
+        :root {
+            --verde-mega: #006633;
+            --verde-claro: #209869;
+            --dourado: #d4af37;
+            --fundo: #f4f6f9;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background-color: var(--fundo);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            max-width: 480px;
+            width: 100%;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            border-top: 6px solid var(--dourado);
+        }
+        header { text-align: center; margin-bottom: 24px; }
+        h1 { color: var(--verde-mega); margin: 0; font-size: 1.8rem; }
+        .subtitulo { color: #666; font-size: 0.9rem; margin-top: 4px; }
+        .campo { margin-bottom: 16px; }
+        label { display: block; font-weight: 600; margin-bottom: 6px; color: #333; }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        input:focus { border-color: var(--verde-claro); outline: none; }
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--verde-mega);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: var(--verde-claro); }
+        .erro { color: #d93025; font-size: 0.9rem; margin-top: 10px; text-align: center; }
+        .resultados { margin-top: 24px; }
+        .jogo-card {
+            background: #f9fbf9;
+            border: 1px solid #e0e8e0;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .jogo-titulo { font-size: 0.85rem; color: #555; margin-bottom: 8px; font-weight: bold; }
+        .dezenas { display: flex; flex-wrap: wrap; gap: 8px; }
+        .bola {
+            background-color: var(--verde-claro);
+            color: white;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.95rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+        footer {
+            margin-top: auto;
+            padding-top: 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #555;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🍀 Mega da Virada!</h1>
+        <h2>1 Bilhão de reais em prêmios</h2>
+        <h3><em>TGT Analise e Desenvolvimento de Sistemas</em></h3>
+        <h3>Ajude o desenvolvedor e faça uma doação!</h3>
+        <h3>R$ 1,00 via pix tgtagliabui@gmail.com</h3>
+        <div class="subtitulo">Gerador Oficial de Palpites</div>
+    </header>
+
+    <div class="campo">
+        <label for="qtd_jogos">Quantos jogos você quer fazer?</label>
+        <input type="number" id="qtd_jogos" value="1" min="1" max="50">
+    </div>
+
+    <div class="campo">
+        <label for="qtd_dezenas">Quantas dezenas por jogo? (Mínimo: 6)</label>
+        <input type="number" id="qtd_dezenas" value="6" min="6" max="20">
+    </div>
+
+    <button onclick="gerar()">Gerar Jogos da Sorte</button>
+    <div id="mensagem-erro" class="erro"></div>
+
+    <div id="resultados" class="resultados"></div>
+</div>
+
+<footer>
+    by TGT Analise e Desenvolvimento de Sistemas
+</footer>
+
+<script>
+    // Registro do Service Worker para funcionamento PWA
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/static/sw.js')
+            .then(() => console.log('Service Worker registrado!'))
+            .catch(err => console.error('Erro no Service Worker:', err));
+    }
+
+    async function gerar() {
+        const qtdJogos = document.getElementById('qtd_jogos').value;
+        const qtdDezenas = document.getElementById('qtd_dezenas').value;
+        const erroDiv = document.getElementById('mensagem-erro');
+        const resultadosDiv = document.getElementById('resultados');
+
+        erroDiv.textContent = '';
+        resultadosDiv.innerHTML = '';
+
+        try {
+            const resposta = await fetch('/gerar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ qtd_jogos: qtdJogos, qtd_dezenas: qtdDezenas })
+            });
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok) {
+                erroDiv.textContent = dados.erro;
+                return;
+            }
+
+            dados.jogos.forEach((jogo, index) => {
+                const card = document.createElement('div');
+                card.className = 'jogo-card';
+
+                const bolasHtml = jogo.map(num => `<span class="bola">${num}</span>`).join('');
+                card.innerHTML = `
+                    <div class="jogo-titulo">Jogo #${index + 1} (${jogo.length} dezenas)</div>
+                    <div class="dezenas">${bolasHtml}</div>
+                `;
+                resultadosDiv.appendChild(card);
+            });
+        } catch (e) {
+            erroDiv.textContent = 'Erro ao conectar com o servidor.';
+        }
+    }
+</script>
+
+</body>
+</html>
